@@ -16,6 +16,8 @@ import pool from "./config/database.js";
 // Importamos las rutas de alumnos.
 import alumnoRoutes from "./routes/alumno.routes.js";
 
+import authRoutes from "./routes/auth.routes.js";
+
 // Creamos una instancia de Express.
 const app = express();
 
@@ -61,21 +63,19 @@ app.use(
 
 // Configuramos el límite de solicitudes.
 const limiter = rateLimit({
-
-    // Ventana de tiempo de 15 minutos.
-    windowMs: 15 * 60 * 1000,
-    // Máximo de 100 solicitudes por IP.
-    limit: 100,
-    // Enviamos información estándar del límite.
-    standardHeaders: "draft-8",
-    // Desactivamos las cabeceras antiguas.
-    legacyHeaders: false,
-    // Mensaje cuando se supera el límite.
-    message: {
-        exito: false,
-        mensaje: "Demasiadas solicitudes. Intenta nuevamente más tarde."
-    }
-
+  // Ventana de tiempo de 15 minutos.
+  windowMs: 15 * 60 * 1000,
+  // Máximo de 100 solicitudes por IP.
+  limit: 100,
+  // Enviamos información estándar del límite.
+  standardHeaders: "draft-8",
+  // Desactivamos las cabeceras antiguas.
+  legacyHeaders: false,
+  // Mensaje cuando se supera el límite.
+  message: {
+    exito: false,
+    mensaje: "Demasiadas solicitudes. Intenta nuevamente más tarde.",
+  },
 });
 
 // Aplicamos el límite a las rutas de la API.
@@ -117,42 +117,42 @@ app.get("/api/health/database", async (req, res) => {
   }
 });
 
+app.use("/api/auth", authRoutes);
+
 // Middleware centralizado para manejar errores.
 app.use((error, req, res, next) => {
+  // Registramos el error en la terminal.
+  console.error(error);
 
-    // Registramos el error en la terminal.
-    console.error(error);
-
-    // Error por origen CORS no autorizado.
-    if (error.message === "Origen no autorizado por CORS") {
-        return res.status(403).json({
-            exito: false,
-            mensaje: "Origen no autorizado"
-        });
-    }
-
-    // Error por JSON mal formado.
-    if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
-        return res.status(400).json({
-            exito: false,
-            mensaje: "El JSON enviado no tiene un formato válido"
-        });
-    }
-
-    // Error por exceso de tamaño.
-    if (error.status === 413) {
-        return res.status(413).json({
-            exito: false,
-            mensaje: "La solicitud supera el tamaño permitido"
-        });
-    }
-
-    // Error interno genérico.
-    return res.status(500).json({
-        exito: false,
-        mensaje: "Error interno del servidor"
+  // Error por origen CORS no autorizado.
+  if (error.message === "Origen no autorizado por CORS") {
+    return res.status(403).json({
+      exito: false,
+      mensaje: "Origen no autorizado",
     });
+  }
 
+  // Error por JSON mal formado.
+  if (error instanceof SyntaxError && error.status === 400 && "body" in error) {
+    return res.status(400).json({
+      exito: false,
+      mensaje: "El JSON enviado no tiene un formato válido",
+    });
+  }
+
+  // Error por exceso de tamaño.
+  if (error.status === 413) {
+    return res.status(413).json({
+      exito: false,
+      mensaje: "La solicitud supera el tamaño permitido",
+    });
+  }
+
+  // Error interno genérico.
+  return res.status(500).json({
+    exito: false,
+    mensaje: "Error interno del servidor",
+  });
 });
 
 // Exportamos la aplicación para utilizarla en server.js.

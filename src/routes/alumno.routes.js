@@ -1,7 +1,7 @@
 // Importamos Express.
 import { Router } from "express";
 
-// Importamos las funciones del controlador.
+// Importamos las funciones reales del controlador.
 import {
   listarAlumnos,
   consultarAlumno,
@@ -10,23 +10,32 @@ import {
   borrarAlumno,
 } from "../controllers/alumno.controller.js";
 
+// Importamos el middleware JWT.
+import { autenticarToken } from "../middleware/auth.middleware.js";
+
+// Importamos el middleware de autorización por roles.
+import { autorizarRoles } from "../middleware/role.middleware.js";
+
 // Creamos el enrutador.
 const router = Router();
 
-// GET: consultar todos los alumnos.
-router.get("/", listarAlumnos);
+// Primero exigimos autenticación para todas las rutas.
+router.use(autenticarToken);
 
-// GET: consultar un alumno por ID.
-router.get("/:id", consultarAlumno);
+// Consultar todos los alumnos: admin y alumno.
+router.get("/", autorizarRoles("admin", "alumno"), listarAlumnos);
 
-// POST: registrar un alumno.
-router.post("/", registrarAlumno);
+// Consultar un alumno por ID: admin y alumno.
+router.get("/:id", autorizarRoles("admin", "alumno"), consultarAlumno);
 
-// PUT: actualizar un alumno.
-router.put("/:id", modificarAlumno);
+// Registrar alumnos: solamente admin.
+router.post("/", autorizarRoles("admin"), registrarAlumno);
 
-// DELETE: eliminar un alumno.
-router.delete("/:id", borrarAlumno);
+// Actualizar alumnos: solamente admin.
+router.put("/:id", autorizarRoles("admin"), modificarAlumno);
 
-// Exportamos las rutas.
+// Eliminar alumnos: solamente admin.
+router.delete("/:id", autorizarRoles("admin"), borrarAlumno);
+
+// Exportamos el enrutador.
 export default router;
